@@ -576,7 +576,7 @@ Base.@constprop :aggressive function orbital_evolution(
     # period, which scales with the total mass.  The ODE solver's own choice of first step
     # has absolute floors, so it does not scale, and at large total masses it fell below the
     # threshold of `dtmin_terminator`, which stopped the evolution after one step.
-    if !haskey(solve_kwargs, :dt)
+    if !haskey(solve_kwargs, :dt) && pnsystem isa QuasisphericalSystem
         solve_kwargs = merge(
             (; dt=2eltype(pnsystem)(π) / (100 * Ω(pnsystem))), solve_kwargs
         )
