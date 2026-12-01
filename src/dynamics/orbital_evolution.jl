@@ -14,8 +14,16 @@ function estimated_time_to_merger(M, ν, v)
     return 5M / (256ν * v^8)
 end
 
-function estimated_time_to_merger(pnsystem)
+function estimated_time_to_merger(pnsystem::QuasisphericalSystem)
     return estimated_time_to_merger(M(pnsystem), ν(pnsystem), v(pnsystem))
+end
+
+function estimated_time_to_merger(M, ν, 𝑛̄, 𝑒̄ₜ)
+    return 5M / (256ν) * (𝑎ᵣ(M, 𝑛̄)^4 / 𝑓(𝑒̄ₜ))
+end
+
+function estimated_time_to_merger(pnsystem::T) where {T<:EccentricNonPrecessingSystem}
+    return estimated_time_to_merger(M(pnsystem), ν(pnsystem), 𝑛̄(pnsystem), 𝑒̄ₜ(pnsystem))
 end
 
 """
@@ -87,19 +95,30 @@ function uniform_in_phase(solution, saves_per_orbit)
     end
 end
 
-function default_termination_criteria_forwards(pnsystem, vₑ, quiet)
+default_termination_criteria_forwards(pnsystem, vₑ, quiet) = default_termination_criteria_forwards(typeof(pnsystem), eltype(pnsystem), vₑ, quiet)
+
+function default_termination_criteria_forwards(PNType::Type{<:QuasisphericalSystem}, ElType, vₑ, quiet)
     return CallbackSet(
-        termination_forwards(typeof(pnsystem), vₑ, quiet),
-        dtmin_terminator(typeof(pnsystem), eltype(pnsystem), quiet),
-        decreasing_v_terminator(typeof(pnsystem), quiet),
+        termination_forwards_quasispherical(PNType, vₑ, quiet),
+        dtmin_terminator(PNType, ElType, quiet),
+        decreasing_v_terminator(PNType, quiet),
         nonfinite_terminator(),
     )
 end
 
-function default_termination_criteria_backwards(pnsystem, v₁, quiet)
+function default_termination_criteria_forwards(PNType::Type{<:EccentricNonPrecessingSystem}, ElType, vₑ, quiet)
     return CallbackSet(
-        termination_backwards(typeof(pnsystem), v₁, quiet),
-        dtmin_terminator(typeof(pnsystem), eltype(pnsystem), quiet),
+        termination_forwards_eccentric(PNType, quiet),
+        nonfinite_terminator(),
+    )
+end
+
+default_termination_criteria_backwards(pnsystem, v₁, quiet) = default_termination_criteria_backwards(typeof(pnsystem), eltype(pnsystem), v₁, quiet)
+
+function default_termination_criteria_backwards(PNType, ElType, v₁, quiet)
+    return CallbackSet(
+        termination_backwards(PNType, v₁, quiet),
+        dtmin_terminator(PNType, ElType, quiet),
         nonfinite_terminator(),
     )
 end
@@ -116,6 +135,14 @@ function default_abstol(pnsystem)
         T[eps(T)^(11//16) for _ ∈ 3:length(pnsystem.state)]
     ]
 end
+
+"""
+RHSDefault
+Generate the default RHS of the ODEProblem depending on the PNSystem.
+"""
+RHSDefault(pnsystem::PNSystem) = RHSDefault(typeof(pnsystem))
+RHSDefault(PNType::Type{<:QuasisphericalSystem}) = TaylorT1RHS(PNType)
+RHSDefault(PNType::Type{<:EccentricNonPrecessingSystem}) = EccentricRHS(PNType)
 
 """
     orbital_evolution(pnsystem; kwargs...)
@@ -525,7 +552,7 @@ end
 
 Base.@constprop :aggressive function orbital_evolution(
     pnsystemᵢ;
-    (RHS!)=(TaylorT1RHS(typeof(pnsystemᵢ))),
+    (RHS!)=(RHSDefault(pnsystemᵢ)),
     v₁=zero(pnsystemᵢ),
     vₑ=one(pnsystemᵢ),
     check_up_down_instability=true,

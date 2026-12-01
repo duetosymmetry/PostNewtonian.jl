@@ -1,11 +1,11 @@
 module FundamentalVariables
 
 using ..PostNewtonian
-using ..PostNewtonian: PNSystem, BBH, BHNS, NSNS, symbols
+using ..PostNewtonian: PNSystem, BBH, BHNS, NSNS, symbols, EccentricBBH, Averaged, Full
 using Quaternionic: Quaternionic, QuatVec, Rotor
 
 export M₁,
-    M₂, χ⃗₁, χ⃗₂, R, v, Φ, Λ₁, Λ₂, M1, M2, chi1, chi2, Phi, Lambda1, Lambda2, symbol_index
+    M₂, χ⃗₁, χ⃗₂, R, v, Φ, Λ₁, Λ₂, M1, M2, chi1, chi2, Phi, Lambda1, Lambda2, symbol_index, 𝑒̄ₜ, 𝑛̄, 𝑙̄, 𝜆̄
 
 ## NOTE:
 ## This indices used below are intimately bound to choices made in the definitions of
@@ -163,6 +163,42 @@ See also [`Λ₁`](@ref) and [`Λ̃`](@ref).
 Λ₂(pn::PNSystem) = zero(eltype(pn))
 const Lambda2 = Λ₂
 
+"""
+    𝑒̄ₜ(pnsystem)
+
+Averaged eccentricity of the pnsystem.
+"""
+function 𝑒̄ₜ(::T) where {T<:PNSystem}
+    error("𝑒̄ₜ is not (yet) defined for PNSystem subtype `$T`.")
+end
+
+"""
+    𝑛̄(pnsystem)
+
+Averaged mean motion of the pnsystem.
+"""
+function 𝑛̄(::T) where {T<:PNSystem}
+    error("𝑛̄ is not (yet) defined for PNSystem subtype `$T`.")
+end
+
+"""
+    𝑙̄(pnsystem)
+
+Averaged angle 𝑙 of the pnsystem.
+"""
+function 𝑙̄(::T) where {T<:PNSystem}
+    error("𝑙̄ is not (yet) defined for PNSystem subtype `$T`.")
+end
+
+"""
+    𝜆̄(pnsystem)
+
+Averaged angle 𝜆 of the pnsystem.
+"""
+function 𝜆̄(::T) where {T<:PNSystem}
+    error("𝜆̄ is not (yet) defined for PNSystem subtype `$T`.")
+end
+
 ############################################################
 # TODO This got moved here out of pn_systems.jl
 for PNT ∈ (BBH, BHNS, NSNS)
@@ -179,5 +215,16 @@ for PNT ∈ (BBH, BHNS, NSNS)
 end
 
 symbol_index(t, s::Symbol) = symbol_index(t, Val(s))
+
+############################################################
+EPNT = EccentricBBH{NT,ST,PNOrder, Averaged} where {NT, ST, PNOrder}
+for (i, symbol) ∈ enumerate(symbols(EPNT))
+    # This will define, e.g., `M₁(pnsystem::BBH) = pnsystem.state[1]`.  We
+    # could do this manually, but this is more concise and less error-prone.
+    @eval PostNewtonian.FundamentalVariables begin
+        $(symbol)(pnsystem::$EPNT) = @inbounds pnsystem.state[$i]
+        symbol_index(::Type{<:$EPNT}, ::Val{Symbol($symbol)}) = $i
+    end
+end
 
 end

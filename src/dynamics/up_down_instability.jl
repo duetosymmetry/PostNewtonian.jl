@@ -79,3 +79,7 @@ See [`up_down_instability`](@ref) for details of the calculation of the unstable
         end
     end
 end
+
+function up_down_instability_warn(pnsystem::EccentricBBH, v₁, vₑ, vₗᵢₘᵢₜ=1//2)
+    return nothing
+end

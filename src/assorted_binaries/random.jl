@@ -51,19 +51,21 @@ orientations.  Note that the `Λᵢ` are only used if the input `pnclass` is `BH
 If you would prefer a different range of parameters, the source code for this function is
 easily modified.
 """
-function Base.rand(pnclass::Type{P}; v::T=0.2, PNOrder=max_pn_order) where {P<:PNSystem,T}
+function Base.rand(pnclass::Type{P}; v::T=0.2, PNOrder=max_pn_order) where {P<:QuasisphericalSystem,T}
     return rand(default_rng(), pnclass; v, PNOrder)
+end
+# Need to think about the correct default for 𝑛̄
+function Base.rand(pnclass::Type{P}; 𝑛̄::T=0.0001, PNOrder=max_pn_order) where {P<:EccentricNonPrecessingSystem,T}
+    return rand(default_rng(), pnclass; 𝑛̄, PNOrder)
 end
 
 extra_params(rng, ::Type{BBH}, T, Λₘₐₓ) = (;)
 extra_params(rng, ::Type{BHNS}, T, Λₘₐₓ) = (; Λ₂=Λₘₐₓ * rand(rng, T))
-function extra_params(rng, ::Type{NSNS}, T, Λₘₐₓ)
-    return (; Λ₁=Λₘₐₓ * rand(rng, T), Λ₂=Λₘₐₓ * rand(rng, T))
-end
+extra_params(rng, ::Type{NSNS}, T, Λₘₐₓ) = (; Λ₁ = Λₘₐₓ * rand(rng, T), Λ₂ = Λₘₐₓ * rand(rng, T))
 
 function Base.rand(
     rng::AbstractRNG, pnclass::Type{P}; v::T=0.2, PNOrder=max_pn_order
-) where {P<:PNSystem,T}
+) where {P<:QuasisphericalSystem,T}
     qₘᵢₙ = T(big"0.05")  # Note that we're using q≤1 here for consistency with LIGO
     χₘₐₓ = T(big"0.998")
     Λₘₐₓ = T(big"5000.0")
@@ -78,4 +80,18 @@ function Base.rand(
     extra = extra_params(rng, P, T, Λₘₐₓ)
 
     return pnclass(; base..., extra...)
+end
+
+function Base.rand(
+    rng::AbstractRNG, pnclass::Type{P}; 𝑛̄::T=0.0001, PNOrder=max_pn_order
+) where {P<:EccentricNonPrecessingSystem,T}
+    qₘᵢₙ = Float32(big"0.05")  # Note that we're using q≤1 here for consistency with LIGO
+    q = rand(rng) * (1 - qₘᵢₙ) + qₘᵢₙ
+    M₁ = 1 / (q + 1)
+    M₂ = q / (q + 1)
+    𝑒̄ₜ = rand(rng)
+    𝑙̄ = 2π * rand(rng)
+    𝜆̄ = 2π * rand(rng)
+
+    return pnclass(; M₁, M₂, 𝑛̄, 𝑒̄ₜ, 𝑙̄, 𝜆̄, PNOrder, NITType=Averaged)
 end

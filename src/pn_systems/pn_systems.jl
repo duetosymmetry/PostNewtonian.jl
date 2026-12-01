@@ -19,6 +19,14 @@ abstract type PNSystem{NT,ST<:DenseVector{NT},PNOrder} <: DenseVector{NT} end
 
 abstract type QuasisphericalSystem{NT,ST,PNOrder} <: PNSystem{NT,ST,PNOrder} end
 
+abstract type NIT end
+
+struct Averaged <: NIT end
+struct Full <: NIT end
+
+abstract type EccentricNonPrecessingSystem{NT,ST,PNOrder, NITType<:NIT} <: PNSystem{NT,ST, PNOrder} 
+end
+
 """
     state(pnsystem::PNSystem)
 
@@ -124,8 +132,17 @@ by the ODE solver and cause it to try a different (smaller) step size.
 Currently, the only check that is done is to test that these parameters result in a PN
 parameter v>0.  In the future, this function may be expanded to include other checks.
 """
-function causes_domain_error!(u̇, p::PNSystem{NT}) where {NT}
+function causes_domain_error!(u̇, p::QuasisphericalSystem{NT, ST, PNOrder}) where {NT, ST, PNOrder}
     if p[:v] ≤ 0  # If this is expanded, document the change in the docstring.
+        u̇ .= convert(NT, NaN)
+        true
+    else
+        false
+    end
+end
+
+function causes_domain_error!(u̇, p::EccentricNonPrecessingSystem{NT, ST, PNOrder, Averaged}) where {NT, ST, PNOrder}
+    if p[:𝑛̄] ≤ 0  # If this is expanded, document the change in the docstring.
         u̇ .= convert(NT, NaN)
         true
     else

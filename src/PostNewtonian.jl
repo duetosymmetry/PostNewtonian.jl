@@ -43,10 +43,10 @@ using TestItems: @testitem
 const ln = log
 
 include("pn_systems/pn_systems.jl")
-export PNSystem, pn_order, QuasisphericalSystem
+export PNSystem, pn_order, QuasisphericalSystem, EccentricNonPrecessingSystem, Averaged, Full
 
 include("utilities.jl")
-export termination_forwards,
+export termination_forwards_quasispherical, termination_forwards_eccentric,
     termination_backwards, dtmin_terminator, decreasing_v_terminator, nonfinite_terminator
 using .MathConstants
 
@@ -61,6 +61,9 @@ export BHNS
 
 include("pn_systems/NSNS.jl")
 export NSNS, BNS
+
+include("pn_systems/EccentricBBH.jl")
+export EccentricBBH
 
 include("pn_expansion.jl")
 export PNExpansion, PNTerm, PNExpansionParameter
@@ -150,7 +153,11 @@ export total_mass,  # M,  # Avoid clashes: don't export nicer names for importan
     λ₊,
     λ₋,
     Λ̃,
-    Lambda_tilde
+    Lambda_tilde,
+    ξ,
+    𝑗,
+    𝑓,
+    𝑎ᵣ
 
 include("pn_expressions.jl")
 export gw_energy_flux,
@@ -180,7 +187,12 @@ export gw_energy_flux,
     mode_weights!,
     h!,
     mode_weights_Ψ_M!,
-    Ψ_M!
+    Ψ_M!,
+    𝑛̄̇,
+    𝑒̄̇,
+    𝑙̄̇,
+    𝜆̄̇,
+    𝑘̄
 
 include("dynamics.jl")
 export up_down_instability,

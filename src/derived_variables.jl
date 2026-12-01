@@ -77,4 +77,7 @@ export rₕ₁, rₕ₂, Ωₕ₁, Ωₕ₂, sin²θ₁, sin²θ₂, ϕ̇̂₁, 
 include("derived_variables/tidal_coupling.jl")
 export Λ̃, Lambda_tilde
 
+include("derived_variables/eccentric_combinations.jl")
+export ξ, 𝑘̄, 𝑗, 𝑓, 𝑎ᵣ
+
 end

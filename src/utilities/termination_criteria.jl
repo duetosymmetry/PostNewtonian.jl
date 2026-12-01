@@ -1,5 +1,5 @@
 """
-    termination_forwards(PNType, vₑ, [quiet])
+    termination_forwards_quasispherical(vₑ, [quiet])
 
 Construct termination criteria of solving PN evolution forwards in time, for a system of
 type `PNType`
@@ -11,7 +11,7 @@ The optional `quiet` argument will silence informational messages about reaching
 value of `vₑ` if set to `true`, but warnings will still be issued when terminating for other
 reasons.
 """
-function termination_forwards(PNType, vₑ, quiet=false)
+function termination_forwards_quasispherical(PNType, vₑ, quiet=false)
     # Triggers the `continuous_terminator!` whenever one of these conditions crosses 0.
     # More precisely, the integrator performs a root find to finish precisely
     # when one of these conditions crosses 0.
@@ -195,5 +195,51 @@ function nonfinite_terminator()
     end
     return DiscreteCallback(
         discrete_condition, discrete_terminator!; save_positions=(false, false)
+    )
+end
+
+"""
+    termination_forwards_eccentric
+
+Construct termination criteria for eccentric nonprecessing systems.
+
+These criteria include checking that the masses are positive.
+
+"""
+function termination_forwards_eccentric(PNType, quiet=false)
+    # Triggers the `continuous_terminator!` whenever one of these conditions crosses 0.
+    # More precisely, the integrator performs a root find to finish precisely
+    # when one of these conditions crosses 0.
+
+    # NOTE These are very specific to quasicircular; have to generalize for eccentric
+    function conditions(out, state, t, integrator)
+        m₁ = state[symbol_index(PNType, :M₁)]
+        m₂ = state[symbol_index(PNType, :M₂)]
+        𝑛bar = state[symbol_index(PNType, :𝑛̄)]
+        𝑒ₜbar = state[symbol_index(PNType, :𝑒̄ₜ)]
+        m = M(m₁, m₂)
+        𝑗_val = 𝑗(ξ(m, 𝑛bar), 𝑒ₜbar)
+
+        out[1] = m₁ # Terminate if M₁ ≤ 0
+        out[2] = m₂  # Terminate if M₂ ≤ 0
+        return out[3] = 1/𝑗_val^3 - 1/48^(3//2) # Terminate at 𝑗 = √48
+    end
+    function terminator!(integrator, event_index)
+        if event_index == 1
+            @warn "Terminating forwards evolution because M₁ has become non-positive.  This is unusual."
+        elseif event_index == 2
+            @warn "Terminating forwards evolution because M₂ has become non-positive.  This is unusual."
+        elseif event_index == 3
+            quiet || @info (
+                "Terminating forwards evolution because the dimensionless angular momentum parameter 𝑗 has reached 𝑗=√48.  This is ideal."
+            )
+        end
+        return terminate!(integrator)
+    end
+    return VectorContinuousCallback(
+        conditions,
+        terminator!,
+        3;  # We have 3 criteria above
+        save_positions=(false, false),  # Only save before the termination, not after
     )
 end
